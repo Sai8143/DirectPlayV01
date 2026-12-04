@@ -38,3 +38,25 @@ jobs:
         with:
           name: DirectPlay-Windows
           path: DirectPlay-Windows.exe
+  release:
+    needs: [android, windows]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: DirectPlay-Android
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: DirectPlay-Windows
+          path: dist
+      - name: Publish downloadable binaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="v0.1.0-build.${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" dist/DirectPlay.apk dist/DirectPlay-Windows.exe --target "$GITHUB_SHA" --title "DirectPlay $tag" --notes "Android debug APK and Windows receiver. Bluetooth keyboard/mouse MVP; physical gameplay not yet tested." --prerelease
